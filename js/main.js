@@ -2,6 +2,7 @@ import { db } from './db.js';
 import { $, esc, state } from './utils.js';
 import { clientView, clientsView } from './clients.js';
 import { listEditor } from './listEditor.js';
+import { exercisesView } from './exercises.js';
 import { templatesView } from './templates.js';
 
 const root = $('#root');
@@ -28,17 +29,30 @@ function shell() {
     <button class="out" id="out">Sign out</button></nav><main id="main"></main></div>`;
   document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => { state.view = b.dataset.v; state.client = null; render(); });
   $('#out').onclick = async () => { await db.auth.signOut(); loginView(); };
-  render();
+  route(true);
 }
 
 export function render() {
+  const h = '#' + state.view + (state.client ? '/' + state.client.id : '');
+  if (location.hash !== h) location.hash = h;
   document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === state.view));
   if (state.view === 'clients') return state.client ? clientView() : clientsView();
   if (state.view === 'wtemplates') return templatesView('workout');
   if (state.view === 'mtemplates') return templatesView('meal');
-  if (state.view === 'exercises') return listEditor('exercises', 'Exercise library', [['name', 'Name'], ['muscle_group', 'Muscle group'], ['video_url', 'Demo video URL (optional)'], ['notes', 'Technique notes', 'area']], 'name');
+  if (state.view === 'exercises') return exercisesView();
   if (state.view === 'faq') return listEditor('faq', 'FAQ', [['question', 'Question'], ['answer', 'Answer', 'area']]);
   if (state.view === 'videos') return listEditor('video_links', 'Video links', [['title', 'Title'], ['url', 'YouTube URL'], ['description', 'Why it is useful', 'area']]);
 }
+
+// Browser back/forward and bookmarks: the address (#view or #clients/<id>) mirrors the current page
+async function route(force) {
+  const [v0, id = ''] = location.hash.slice(1).split('/');
+  const v = v0 || 'clients';
+  if (!force && v === state.view && id === (state.client?.id || '')) return;
+  state.view = v; state.client = null; state.tab = 'overview';
+  if (id) state.client = (await db.from('clients').select('*').eq('id', id).single()).data;
+  render();
+}
+window.addEventListener('hashchange', () => route());
 
 init();

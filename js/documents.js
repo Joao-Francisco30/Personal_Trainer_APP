@@ -23,6 +23,7 @@ export async function documentsTab(c, el) {
   $('#send').onclick = async () => {
     const f = $('#df').files[0], msg = $('#msg');
     if (!f) { msg.textContent = 'Choose a file first.'; return; }
+    if (f.size > 50 * 1024 * 1024) { msg.textContent = 'File is too large (maximum 50 MB).'; return; }
     msg.textContent = 'Uploading…';
     const path = `${c.id}/from-pt/${Date.now()}-${f.name.replace(/[^\w.-]/g, '_')}`;
     const up = await bucket().upload(path, f);

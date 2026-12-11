@@ -33,7 +33,7 @@ export async function planEditor(c, el, planId) {
   el.innerHTML = `<button class="s" id="pb">Back</button> ${plan.is_template ? '' : '<button class="s" id="st">Save as template</button>'} <button class="d" id="pd">Delete plan</button>
     <h2>${plan.is_template ? 'Template: ' : ''}${esc(plan.title)}</h2>${ex?.length ? '' : '<p class="err">Add exercises in the Exercises page first, then come back.</p>'}
     ${(days || []).map(d => { const its = (d.workout_items || []).sort((a, b) => a.position - b.position); return `<div class="card" data-day="${d.id}">
-      <b>${esc(d.name)}</b> <button class="d dd">Delete day</button>
+      <b>${esc(d.name)}</b> <button class="s dup">Duplicate day</button> <button class="d dd">Delete day</button>
       <table><tr><th>Exercise</th><th>Sets</th><th>Reps</th><th>Rest (s)</th><th>Notes</th><th></th></tr>
       ${its.map(i => `<tr><td>${esc(exName[i.exercise_id])}</td><td>${i.sets ?? ''}</td><td>${esc(i.reps)}</td><td>${i.rest_seconds ?? ''}</td><td>${esc(i.notes)}</td><td><button class="d di" data-i="${i.id}">Remove</button></td></tr>`).join('')}</table>
       <div class="row" style="margin-top:12px"><label>Exercise<select class="x">${opts}</select></label><label>Sets<input class="s1" type="number"></label><label>Reps<input class="r1" placeholder="8-12"></label><label>Rest (s)<input class="t1" type="number"></label><label>Notes<input class="n1"></label></div>
@@ -49,6 +49,13 @@ export async function planEditor(c, el, planId) {
   };
   $('#ad').onclick = async () => { const n = $('#dn').value.trim(); if (!n) return; await db.from('workout_days').insert({ plan_id: planId, name: n, position: days.length }); again(); };
   el.querySelectorAll('.dd').forEach(b => b.onclick = async () => { if (confirm('Delete this day?')) { await db.from('workout_days').delete().eq('id', b.closest('.card').dataset.day); again(); } });
+  el.querySelectorAll('.dup').forEach(b => b.onclick = async () => {
+    const d = days.find(x => x.id === b.closest('.card').dataset.day);
+    const { data: nd } = await db.from('workout_days').insert({ plan_id: planId, name: d.name + ' (copy)', position: days.length }).select().single();
+    const items = (d.workout_items || []).map(({ id, day_id, ...r }) => ({ ...r, day_id: nd.id }));
+    if (items.length) await db.from('workout_items').insert(items);
+    again();
+  });
   el.querySelectorAll('.di').forEach(b => b.onclick = async () => { await db.from('workout_items').delete().eq('id', b.dataset.i); again(); });
   el.querySelectorAll('.ai').forEach(b => b.onclick = async () => {
     const k = b.closest('.card'), q = s => k.querySelector(s).value; if (!q('.x')) return;

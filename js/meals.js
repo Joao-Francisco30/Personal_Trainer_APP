@@ -29,10 +29,11 @@ export async function mealEditor(c, el, planId) {
   const again = () => mealEditor(c, el, planId);
   const num = v => v === '' ? null : +v;
   const mac = m => [m.calories != null && m.calories + ' kcal', m.protein_g != null && m.protein_g + 'g protein', m.carbs_g != null && m.carbs_g + 'g carbs', m.fat_g != null && m.fat_g + 'g fat'].filter(Boolean).join(' · ');
+  const tot = ['calories', 'protein_g', 'carbs_g', 'fat_g'].reduce((o, k) => (o[k] = (meals || []).reduce((a, m) => a + (m[k] || 0), 0) || null, o), {});
   el.innerHTML = `<button class="s" id="pb">Back</button> ${plan.is_template ? '' : '<button class="s" id="st">Save as template</button>'} <button class="d" id="pd">Delete plan</button>
-    <h2>${plan.is_template ? 'Template: ' : ''}${esc(plan.title)}</h2>
+    <h2>${plan.is_template ? 'Template: ' : ''}${esc(plan.title)}</h2>${mac(tot) ? `<p class="mute">Plan total: ${mac(tot)}</p>` : ''}
     ${(meals || []).map(m => { const its = (m.meal_items || []).sort((a, b) => a.position - b.position); return `<div class="card" data-meal="${m.id}">
-      <b>${esc(m.name)}</b> <span class="mute">${esc(m.time_of_day)} ${mac(m)}</span> <button class="d dm">Delete meal</button>
+      <b>${esc(m.name)}</b> <span class="mute">${esc(m.time_of_day)} ${mac(m)}</span> <button class="s dupm">Duplicate</button> <button class="d dm">Delete meal</button>
       <table><tr><th>Food</th><th>Quantity</th><th>Notes</th><th></th></tr>
       ${its.map(i => `<tr><td>${esc(i.food)}</td><td>${esc(i.quantity)}</td><td>${esc(i.notes)}</td><td><button class="d dfi" data-i="${i.id}">Remove</button></td></tr>`).join('')}</table>
       <div class="row" style="margin-top:12px"><label>Food<input class="f1"></label><label>Quantity<input class="q1" placeholder="150 g"></label><label>Notes<input class="n1"></label></div>
@@ -52,6 +53,13 @@ export async function mealEditor(c, el, planId) {
     await db.from('meals').insert({ plan_id: planId, name: n, time_of_day: $('#mt').value, calories: num($('#mk').value), protein_g: num($('#mp').value), carbs_g: num($('#mc').value), fat_g: num($('#mf').value), position: meals.length });
     again();
   };
+  el.querySelectorAll('.dupm').forEach(b => b.onclick = async () => {
+    const { meal_items, id, ...m } = meals.find(x => x.id === b.closest('.card').dataset.meal);
+    const { data: nm } = await db.from('meals').insert({ ...m, name: m.name + ' (copy)', position: meals.length }).select().single();
+    const items = (meal_items || []).map(({ id, meal_id, ...r }) => ({ ...r, meal_id: nm.id }));
+    if (items.length) await db.from('meal_items').insert(items);
+    again();
+  });
   el.querySelectorAll('.dm').forEach(b => b.onclick = async () => { if (confirm('Delete this meal?')) { await db.from('meals').delete().eq('id', b.closest('.card').dataset.meal); again(); } });
   el.querySelectorAll('.dfi').forEach(b => b.onclick = async () => { await db.from('meal_items').delete().eq('id', b.dataset.i); again(); });
   el.querySelectorAll('.af').forEach(b => b.onclick = async () => {
