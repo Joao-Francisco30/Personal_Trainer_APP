@@ -7,16 +7,31 @@ A personal app for a personal trainer to create workout and eating regimens for 
 ## Stack
 
 - **Database, login, file storage:** Supabase (PostgreSQL with row-level security)
-- **PT dashboard:** one plain HTML/JavaScript file (`index.html`), no build step
+- **PT dashboard:** plain HTML, CSS and JavaScript (ES modules), no build step
 - **Client app (planned):** Expo (React Native)
 
 ## Project structure
 
 ```
-index.html              PT dashboard
+index.html              page shell
+css/style.css           styles
+js/
+  config.example.js     copy to config.js and add your Supabase values
+  db.js                 Supabase client
+  utils.js              small helpers and shared state
+  main.js               login, sidebar, routing
+  clients.js            client list, profile, overview tab
+  measurements.js       measurements tab
+  uploads.js            photos and videos tab
+  workouts.js           workout plan builder
+  meals.js              meal plan builder
+  templates.js          workout and meal templates pages
+  documents.js          documents the PT sends to a client
+  listEditor.js         shared editor for FAQ, videos and exercises
 database/
   001_schema.sql        tables, security rules, storage bucket
   002_templates.sql     plan templates and plan copying
+  003_documents.sql     documents sent from PT to client
 ```
 
 ## Setup
@@ -24,24 +39,18 @@ database/
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In **Authentication > Users**, add the PT's login (email and password).
 3. In **SQL Editor**, run `database/001_schema.sql` (replace `PT_EMAIL_HERE` with the PT's email first), then `database/002_templates.sql`.
-4. In `index.html`, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` at the top of the script. Both are in **Project Settings > API**. Use the anon (publishable) key only. Never use the `service_role` key.
+4. Copy `js/config.example.js` to `js/config.js` and set `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Both are in **Project Settings > API**. Use the anon (publishable) key only. Never use the `service_role` key.
 
 ## Run locally
 
-There is nothing to install. Use any of these from the project folder:
+There is nothing to install, but the page must be served rather than opened as a file (browsers block ES modules on `file://`). From the project folder, use either:
 
 ```bash
-# Option 1: just open the file
-start index.html          # Windows
-open index.html           # macOS
-
-# Option 2: serve it locally (Python)
-python -m http.server 8000
-# then open http://localhost:8000
-
-# Option 3: serve it locally (Node, no install needed)
-npx serve .
+python -m http.server 8000     # Python
+npx serve .                    # Node, no install needed
 ```
+
+Then open `http://localhost:8000`.
 
 Sign in with the PT account created in step 2.
 
@@ -65,6 +74,7 @@ Never edit an old SQL file. Add a new numbered one (`003_...sql`), run it in the
 - [x] Workout plan builder
 - [x] Workout templates and assigning to clients
 - [x] Meal plan builder and templates
+- [x] Documents sent to clients (invoices, photos, videos)
 - [ ] Questions and check-ins
 - [ ] Progress charts
 - [ ] Messages
